@@ -1,0 +1,205 @@
+/* EMBERFALL — visual tokens (Leonardo palette, see /DESIGN.md) + HUD chrome.
+   Magic UI-style glass panels, bold readable numerals, warm light in cold dark. */
+:root {
+  --sky-0: #070a18;
+  --sky-1: #0a0e1f;
+  --panel: #1b1f2f;
+  --panel-line: #3d404e;
+  --ember: #ff8933;
+  --ember-hot: #fa3c00;
+  --ember-deep: #c62f00;
+  --gold: #ff8a00;
+  --cyan: #19b3ff;
+  --violet: #926aff;
+  --violet-deep: #6c40ff;
+  --ink: #d7dbec;
+  --ink-dim: #a6a8b6;
+  --ink-faint: #838590;
+  --font-ui: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-num: "Arial Black", "Trebuchet MS", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; background: var(--sky-0); }
+
+body {
+  font-family: var(--font-ui);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: min(960px, 100vw);
+  height: min(720px, 100vh);
+  aspect-ratio: 4 / 3;
+  max-height: 100vh;
+  background: var(--sky-1);
+  /* Neutral frame only: the glow lives on the canvas, not on the chrome. */
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .55), 0 0 0 1px var(--panel-line);
+}
+
+#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ---- HUD ---- */
+#hud {
+  position: absolute; top: 0; left: 0; right: 0;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 12px 14px 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-panel {
+  background: rgba(27, 31, 47, .82);
+  border: 1px solid var(--panel-line);
+  border-radius: 12px;
+  padding: 8px 14px;
+  backdrop-filter: blur(4px);
+  text-align: center;
+  min-width: 118px;
+}
+
+.hud-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: .28em;
+  color: var(--ink-dim);
+  font-weight: 700;
+}
+
+#score-box { min-width: 220px; padding-top: 6px; }
+#score {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 40px;
+  line-height: 1.05;
+  color: var(--ink);
+  /* Hard dark offset, not a coloured halo: legibility over a live starfield. */
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+}
+#score.hot { color: var(--gold); text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
+
+#combo {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  color: var(--gold);
+  min-height: 16px;
+}
+
+#lives { display: inline-flex; gap: 6px; margin-top: 4px; }
+.flame { font-size: 26px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255, 137, 51, .9)); }
+.flame.lost { filter: grayscale(1) opacity(.3); }
+
+#wave {
+  display: block;
+  font-family: var(--font-num);
+  font-size: 32px;
+  line-height: 1.05;
+  color: var(--cyan);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55);
+}
+#wave-progress {
+  display: block; width: 86px; height: 6px; margin: 6px auto 2px;
+  background: var(--panel-line); border-radius: 3px; overflow: hidden;
+}
+#wave-fill { display: block; height: 100%; width: 0%; background: var(--cyan); border-radius: 3px; }
+
+/* ---- Dash bar: tucked under the score panel, clear of the playfield ---- */
+#dash-box {
+  position: absolute; left: 50%; top: 112px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(27, 31, 47, .72);
+  border: 1px solid var(--panel-line);
+  border-radius: 999px; padding: 5px 12px;
+  pointer-events: none; z-index: 5;
+}
+#dash-bar { width: 120px; height: 8px; background: var(--panel-line); border-radius: 4px; overflow: hidden; }
+#dash-fill { display: block; height: 100%; width: 100%; background: var(--cyan); }
+#dash-state { font-size: 11px; font-weight: 700; letter-spacing: .18em; color: var(--cyan); }
+#dash-state.cooling { color: var(--ink-faint); }
+
+/* ---- Banners & toasts ---- */
+#banner {
+  position: absolute; left: 0; right: 0; top: 34%;
+  text-align: center; z-index: 6; pointer-events: none;
+  font-family: var(--font-num); font-size: 44px; letter-spacing: .04em;
+  color: var(--gold); text-shadow: 0 3px 0 rgba(0, 0, 0, .6);
+  opacity: 0; transition: opacity .18s ease;
+}
+#banner.show { opacity: 1; }
+#banner.danger { color: var(--ember-hot); text-shadow: 0 3px 0 rgba(0, 0, 0, .6); }
+#banner.calm { color: var(--cyan); text-shadow: 0 3px 0 rgba(0, 0, 0, .6); }
+
+#toast {
+  position: absolute; left: 0; right: 0; top: 46%;
+  text-align: center; z-index: 6; pointer-events: none;
+  font-size: 19px; font-weight: 700; letter-spacing: .06em;
+  color: var(--ink); text-shadow: 0 2px 10px rgba(0, 0, 0, .8);
+  opacity: 0; transition: opacity .15s ease;
+}
+#toast.show { opacity: 1; }
+
+/* ---- Overlays ---- */
+.overlay {
+  position: absolute; inset: 0; z-index: 10;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; text-align: center; padding: 24px;
+  background: radial-gradient(ellipse at 50% 30%, rgba(27, 31, 47, .55), rgba(7, 10, 24, .88));
+}
+.overlay.hidden { display: none; }
+
+.overlay h1 {
+  font-family: var(--font-num);
+  font-size: 72px; letter-spacing: .06em; line-height: .95;
+  color: var(--ember);
+  /* Arcade 3D title: solid colour + hard offset, no gradient text. */
+  text-shadow: 0 4px 0 var(--ember-deep), 0 8px 24px rgba(0, 0, 0, .6);
+}
+.overlay h2 {
+  font-family: var(--font-num);
+  font-size: 44px; letter-spacing: .04em; color: var(--ember);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, .6);
+}
+.tagline {
+  font-size: 22px; letter-spacing: .42em; text-transform: uppercase;
+  color: var(--cyan); font-weight: 700;
+}
+.howto { font-size: 18px; line-height: 1.65; color: var(--ink); max-width: 620px; }
+.howto b { color: var(--gold); }
+.ember-word { color: var(--ember); }
+.shard-word { color: var(--violet); }
+.controls { display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: center; color: var(--ink-dim); font-size: 14px; }
+.controls span { border: 1px solid var(--panel-line); border-radius: 999px; padding: 4px 12px; background: rgba(27, 31, 47, .7); }
+
+button {
+  font-family: var(--font-num); font-size: 20px; letter-spacing: .08em;
+  color: #1a0e00; background: linear-gradient(180deg, #ffc531, var(--ember));
+  border: none; border-radius: 999px; padding: 14px 34px; cursor: pointer;
+  box-shadow: 0 4px 0 var(--ember-deep), 0 10px 24px rgba(0, 0, 0, .5);
+}
+button:hover { filter: brightness(1.1); }
+button:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ember-deep), 0 6px 16px rgba(0, 0, 0, .5); }
+
+.best-line, .hint { color: var(--ink-dim); font-size: 14px; letter-spacing: .04em; }
+.best-line span, .hint b { color: var(--gold); }
+
+.cause { font-size: 17px; color: var(--ink-dim); max-width: 560px; line-height: 1.5; }
+#final-score-box {
+  background: rgba(27, 31, 47, .85); border: 1px solid var(--panel-line);
+  border-radius: 14px; padding: 12px 34px;
+}
+#final-score {
+  display: block; font-family: var(--font-num); font-size: 56px; line-height: 1.05;
+  color: var(--gold); text-shadow: 0 3px 0 rgba(0, 0, 0, .6);
+}
+#final-stats { display: flex; gap: 26px; flex-wrap: wrap; justify-content: center; }
+#final-stats div { text-align: center; }
+#final-stats dt { font-size: 11px; letter-spacing: .22em; color: var(--ink-faint); font-weight: 700; }
+#final-stats dd { font-family: var(--font-num); font-size: 26px; color: var(--ink); margin-top: 2px; }
